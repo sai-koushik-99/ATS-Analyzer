@@ -2,14 +2,16 @@ import os
 from flask import Flask, request, jsonify, render_template
 from google import genai
 import PyPDF2
+from dotenv import load_dotenv
 
+load_dotenv()
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))  
 # =====================
 # CONFIG
 # =====================
 UPLOAD_FOLDER = "uploads"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-client = genai.Client(api_key="AIzaSyB4rUKhUm7BoHTsypdR4-QFOeRKocJajbI")
 
 app = Flask(__name__, template_folder="templates")
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
