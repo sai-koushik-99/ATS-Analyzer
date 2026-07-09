@@ -4,580 +4,620 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>ATS Resume Analyzer</title>
-
-  <!-- Professional, compact font -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
-
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root{
-      --bg:#f6f8fb;
-      --card:#ffffff;
-      --muted:#6b7280;
-      --accent:#2563eb;
-      --success:#16a34a;
-      --warn:#f59e0b;
-      --danger:#ef4444;
-      --glass: rgba(255,255,255,0.6);
-      --radius:12px;
-      --shadow: 0 6px 24px rgba(16,24,40,0.08);
-      --trans: 220ms cubic-bezier(.2,.9,.2,1);
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #21253a;
+      --border: rgba(255,255,255,0.07);
+      --accent: #6366f1;
+      --accent-glow: rgba(99,102,241,0.25);
+      --green: #22c55e;
+      --yellow: #f59e0b;
+      --red: #ef4444;
+      --muted: #6b7280;
+      --text: #e2e8f0;
+      --text-dim: #94a3b8;
+      --radius: 14px;
+      --radius-sm: 8px;
+      --trans: 200ms ease;
     }
 
-    html,body{
-      height:100%;
-      margin:0;
-      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
-      background: linear-gradient(180deg,var(--bg) 0%, #eef2f7 100%);
-      color:#0f172a;
-      -webkit-font-smoothing:antialiased;
-      -moz-osx-font-smoothing:grayscale;
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      font-family: "Inter", system-ui, sans-serif;
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
     }
 
-    .wrap{
-      min-height:100vh;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      padding:32px;
-      box-sizing:border-box;
+    /* ── Layout ── */
+    .page {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
     }
 
-    .container{
-      width:100%;
-      max-width:1100px;
-      display:grid;
-      gap:24px;
-      grid-template-columns: 420px 1fr;
-      align-items:start;
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 40px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .header-brand { display: flex; align-items: center; gap: 14px; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 15px; color: #fff;
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+    .header h1 { font-size: 17px; font-weight: 700; color: var(--text); }
+    .header p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .header-tag {
+      font-size: 11px; font-weight: 600; color: var(--accent);
+      background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.2);
+      padding: 4px 10px; border-radius: 999px; letter-spacing: 0.5px;
     }
 
-    /* Card */
-    .card{
-      background:var(--card);
-      border-radius:var(--radius);
-      box-shadow:var(--shadow);
-      padding:22px;
-      transition: transform var(--trans), box-shadow var(--trans);
+    /* ── Main grid ── */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+      align-items: start;
     }
-    .card:hover{ transform: translateY(-4px); }
+    @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
 
-    header.appHeader{
-      grid-column: 1 / -1;
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:16px;
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
     }
-    .brand{
-      display:flex;
-      gap:14px;
-      align-items:center;
-    }
-    .logo{
-      width:48px;height:48px;border-radius:10px;
-      display:flex;align-items:center;justify-content:center;
-      background:linear-gradient(135deg,var(--accent),#7c3aed);
-      color:white;font-weight:700;font-size:18px;
-      box-shadow: 0 6px 18px rgba(37,99,235,0.12);
-    }
-    h1{ margin:0;font-size:18px;letter-spacing:-0.2px; }
-    p.lead{ margin:0;color:var(--muted); font-size:13px; }
-
-    /* Upload form */
-    form#uploadForm{ display:flex;flex-direction:column; gap:14px; }
-    .fileRow{ display:flex; gap:12px; align-items:center; }
-    .fileInputWrap{
-      flex:1;display:flex;align-items:center;gap:12px;
-      background: linear-gradient(180deg, rgba(15,23,42,0.02), rgba(15,23,42,0.01));
-      padding:12px;border-radius:10px;border:1px solid rgba(15,23,42,0.03);
-    }
-    .fileName{ font-size:14px; color:var(--muted); overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
-    input[type="file"]{ display:none; }
-    .btn{
-      background:var(--accent); color:white; padding:10px 14px; border-radius:10px; border:0; cursor:pointer;
-      font-weight:600; font-size:14px; transition: all var(--trans);
-      box-shadow: 0 8px 20px rgba(37,99,235,0.12);
-    }
-    .btn.secondary{ background:transparent; color:var(--accent); border:1px solid rgba(37,99,235,0.12); box-shadow:none; }
-    .btn[disabled]{ opacity:0.6; cursor:not-allowed; transform:none; box-shadow:none; }
-
-    textarea#job_description{
-      width:100%; min-height:120px; resize:vertical; border-radius:10px; padding:12px;
-      border:1px solid rgba(15,23,42,0.06); font-size:14px; color:var(--muted);
-      transition:border-color var(--trans),box-shadow var(--trans);
-      background:linear-gradient(180deg, #fff, #fbfdff);
-    }
-    textarea#job_description:focus{ outline:none; border-color:rgba(37,99,235,0.28); box-shadow:0 6px 18px rgba(37,99,235,0.06); color:#0b1220; }
-
-    .metaRow{ display:flex;gap:12px;align-items:center; justify-content:space-between; }
-    .hint{ font-size:13px;color:var(--muted); }
-
-    /* Results column */
-    .results{
-      display:flex;flex-direction:column; gap:16px;
+    .card-title {
+      font-size: 13px; font-weight: 600; color: var(--text-dim);
+      text-transform: uppercase; letter-spacing: 0.6px;
+      margin-bottom: 16px;
     }
 
-    .scoreCard{
-      display:flex; gap:18px; align-items:center;
-      padding:16px; border-radius:12px; background: linear-gradient(90deg, rgba(37,99,235,0.04), rgba(16,185,129,0.02));
-      border:1px solid rgba(15,23,42,0.03);
+    /* ── Upload form ── */
+    .drop-zone {
+      border: 1.5px dashed rgba(99,102,241,0.3);
+      border-radius: var(--radius-sm);
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color var(--trans), background var(--trans);
+      background: rgba(99,102,241,0.03);
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(99,102,241,0.07);
+    }
+    .drop-icon {
+      width: 40px; height: 40px; margin: 0 auto 10px;
+      background: rgba(99,102,241,0.12); border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .drop-title { font-size: 14px; font-weight: 600; color: var(--text); }
+    .drop-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .drop-filename {
+      margin-top: 10px; font-size: 13px; color: var(--accent);
+      font-weight: 500; display: none;
+    }
+    input[type="file"] { display: none; }
+
+    .field-label {
+      font-size: 12px; font-weight: 600; color: var(--text-dim);
+      text-transform: uppercase; letter-spacing: 0.5px;
+      display: block; margin-bottom: 8px;
+    }
+    textarea {
+      width: 100%; min-height: 130px; resize: vertical;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 12px;
+      font-size: 13px; color: var(--text); font-family: inherit;
+      transition: border-color var(--trans), box-shadow var(--trans);
+      line-height: 1.6;
+    }
+    textarea::placeholder { color: var(--muted); }
+    textarea:focus {
+      outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
     }
 
-    /* Circular meter */
-    .meter{ position:relative; width:112px;height:112px; display:flex;align-items:center;justify-content:center; }
-    .meter svg{ transform: rotate(-90deg); overflow:visible; }
-    .meter .label{ position:absolute; text-align:center; font-weight:700; font-size:20px; }
+    .form-footer { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 16px; }
+    .form-hint { font-size: 12px; color: var(--muted); flex: 1; }
 
-    .scoreText{ font-size:13px;color:var(--muted); margin-top:6px; text-align:center; }
+    .btn {
+      padding: 9px 20px; border-radius: var(--radius-sm);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      border: none; transition: all var(--trans); font-family: inherit;
+    }
+    .btn-primary {
+      background: var(--accent); color: #fff;
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+    .btn-primary:hover { background: #4f52e8; box-shadow: 0 0 24px var(--accent-glow); }
+    .btn-ghost {
+      background: transparent; color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { color: var(--text); border-color: rgba(255,255,255,0.15); }
+    .btn[disabled] { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 
-    /* Insights grid */
-    .insights{ display:grid; gap:12px; grid-template-columns: repeat(2,1fr); }
-    .insight{ background:var(--card); padding:12px; border-radius:10px; border:1px solid rgba(15,23,42,0.03); transition: transform var(--trans); }
-    .insight h3{ margin:0 0 8px 0; font-size:13px; }
-    .insight ul{ margin:0; padding-left:18px; color:var(--muted); font-size:14px; }
-    .empty{ color:var(--muted); font-size:13px; }
+    #formStatus { min-height: 20px; margin-top: 12px; font-size: 13px; }
+    .msg-ok  { color: var(--green); }
+    .msg-err { color: var(--red); }
 
-    /* Raw analysis */
-    .analysis{
-      padding:14px; border-radius:10px; background:linear-gradient(180deg,#fff,#fbfdff); border:1px solid rgba(15,23,42,0.03);
-      max-height:320px; overflow:auto; font-size:14px; color:#0b1220; white-space:pre-wrap;
+    /* ── Score card ── */
+    .score-card {
+      display: flex; gap: 24px; align-items: center;
+      background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(139,92,246,0.04));
+      border: 1px solid rgba(99,102,241,0.15);
+      border-radius: var(--radius); padding: 24px; margin-bottom: 20px;
+    }
+    .meter { position: relative; width: 110px; height: 110px; flex-shrink: 0; }
+    .meter svg { transform: rotate(-90deg); }
+    .meter-label {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .meter-num { font-size: 24px; font-weight: 700; color: var(--text); }
+    .meter-unit { font-size: 11px; color: var(--muted); margin-top: -2px; }
+    .score-info { flex: 1; }
+    .score-heading { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .score-reasoning { font-size: 13px; color: var(--text-dim); line-height: 1.6; }
+    .score-tag {
+      display: inline-block; margin-top: 10px;
+      font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+    }
+    .tag-high  { background: rgba(34,197,94,0.12); color: var(--green); border: 1px solid rgba(34,197,94,0.2); }
+    .tag-mid   { background: rgba(245,158,11,0.12); color: var(--yellow); border: 1px solid rgba(245,158,11,0.2); }
+    .tag-low   { background: rgba(239,68,68,0.12);  color: var(--red);    border: 1px solid rgba(239,68,68,0.2); }
+
+    /* progress bar */
+    .progress-wrap { margin-top: 14px; }
+    .progress-track {
+      height: 6px; background: rgba(255,255,255,0.06);
+      border-radius: 999px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; border-radius: 999px;
+      transition: width 600ms cubic-bezier(.2,.9,.2,1);
+    }
+    .progress-labels {
+      display: flex; justify-content: space-between;
+      font-size: 11px; color: var(--muted); margin-top: 5px;
     }
 
-    /* Highlight keywords */
-    .keyword{
-      background:linear-gradient(90deg,#fff6e5,#fff1c8);
-      color:#92400e; padding:2px 6px; border-radius:6px; font-weight:600; font-size:13px;
+    /* ── Tabs ── */
+    .tabs { display: flex; gap: 4px; margin-bottom: 16px; background: var(--surface2); border-radius: var(--radius-sm); padding: 4px; }
+    .tab {
+      flex: 1; padding: 8px 10px; font-size: 12px; font-weight: 600;
+      color: var(--muted); background: transparent; border: none;
+      border-radius: 6px; cursor: pointer; transition: all var(--trans);
+      font-family: inherit; text-align: center;
+    }
+    .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── Skill list ── */
+    .skill-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .skill-item {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 11px 13px;
+    }
+    .skill-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .skill-name { font-size: 13px; font-weight: 600; color: var(--text); }
+    .badge {
+      font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .badge-must  { background: rgba(239,68,68,0.12); color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
+    .badge-nice  { background: rgba(245,158,11,0.12); color: #fbbf24; border: 1px solid rgba(245,158,11,0.2); }
+    .skill-sub {
+      font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.5;
+    }
+    .skill-evidence {
+      font-size: 12px; color: var(--text-dim); margin-top: 6px;
+      border-left: 2px solid rgba(99,102,241,0.4); padding-left: 8px;
+      font-style: italic; line-height: 1.5;
     }
 
-    /* Status messages */
-    .status{
-      display:flex; gap:10px; align-items:center; font-size:13px;
+    /* ── Plain list (weaknesses / suggestions) ── */
+    .plain-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .plain-item {
+      font-size: 13px; color: var(--text-dim); line-height: 1.6;
+      padding: 10px 12px; border-radius: var(--radius-sm);
+      background: var(--surface2); border: 1px solid var(--border);
+      display: flex; gap: 10px; align-items: flex-start;
     }
-    .status.success{ color:var(--success); }
-    .status.error{ color:var(--danger); }
+    .plain-item::before {
+      content: ''; flex-shrink: 0; width: 5px; height: 5px;
+      border-radius: 50%; margin-top: 7px;
+    }
+    .weakness-item::before { background: var(--red); }
+    .suggest-item::before  { background: var(--accent); }
+    .empty-state { font-size: 13px; color: var(--muted); padding: 12px 0; }
 
-    /* Loading overlay */
-    .overlay{
-      position:fixed; inset:0; display:none; align-items:center; justify-content:center;
-      background:rgba(2,6,23,0.35); z-index:60; backdrop-filter: blur(3px);
-    }
-    .overlay.show{ display:flex; }
-    .spinner{
-      width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,#111827,#1f2937);
-      display:flex;align-items:center;justify-content:center;color:white;font-weight:700;
-      box-shadow: 0 8px 32px rgba(2,6,23,0.5);
-    }
-
-    /* Responsive */
-    @media (max-width:960px){
-      .container{ grid-template-columns: 1fr; }
-      .insights{ grid-template-columns: 1fr; }
-      .meter{ width:96px;height:96px; }
+    /* ── Raw JSON panel ── */
+    .raw-box {
+      background: #0d1117; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 14px; font-size: 12px; color: #7dd3fc; font-family: "Fira Code", monospace;
+      white-space: pre-wrap; max-height: 340px; overflow: auto; line-height: 1.6;
     }
 
-    /* Smooth appearing */
-    .fadeIn{ opacity:0; transform: translateY(6px); transition: opacity var(--trans), transform var(--trans); }
-    .fadeIn.visible{ opacity:1; transform:none; }
+    /* ── Loading overlay ── */
+    .overlay {
+      position: fixed; inset: 0; display: none;
+      align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.7); z-index: 99; backdrop-filter: blur(4px);
+    }
+    .overlay.show { display: flex; }
+    .loader-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 32px 40px; text-align: center;
+    }
+    .loader-spinner {
+      width: 40px; height: 40px; border: 3px solid rgba(99,102,241,0.2);
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: spin 0.8s linear infinite; margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-text { font-size: 14px; font-weight: 600; color: var(--text); }
+    .loader-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* ── Fade in ── */
+    .fade { opacity: 0; transform: translateY(8px); transition: opacity 300ms ease, transform 300ms ease; }
+    .fade.in { opacity: 1; transform: none; }
   </style>
 </head>
+
 <body>
-  <div class="wrap">
-    <div class="container">
+<div class="page">
 
-      <header class="appHeader">
-        <div class="brand">
-          <div class="logo">ATS</div>
-          <div>
-            <h1>ATS Resume Analyzer</h1>
-            <p class="lead">Upload a resume PDF and paste the job description to get an ATS score and actionable suggestions.</p>
-          </div>
-        </div>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-brand">
+      <div class="logo">ATS</div>
+      <div>
+        <h1>ATS Resume Analyzer</h1>
+        <p>Evidence-based resume scoring powered by Gemini 2.5 Flash</p>
+      </div>
+    </div>
+    <span class="header-tag">AI-POWERED</span>
+  </header>
 
-        <div style="text-align:right">
-          <small class="hint">Secure • Local • Fast</small>
-        </div>
-      </header>
+  <!-- Main grid -->
+  <div class="main-grid">
 
-      <!-- Upload / form column -->
-      <section class="card" aria-labelledby="uploadTitle">
-        <h2 id="uploadTitle" style="margin:0 0 8px 0; font-size:16px;">Analyze Resume</h2>
-        <p class="hint" style="margin:0 0 12px 0;">Upload a PDF resume and paste the job description below. We will analyze and return an ATS score with suggestions.</p>
+    <!-- Left: Upload form -->
+    <div class="card">
+      <div class="card-title">Upload &amp; Analyze</div>
 
-        <form id="uploadForm" enctype="multipart/form-data" method="post" novalidate>
-          <div class="fileRow">
-            <label class="fileInputWrap" for="resume" title="Upload PDF resume">
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="#2563eb"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M12 3v12m0 0l-4-4m4 4 4-4"/><path d="M21 16v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2"/></svg>
-              <div style="display:flex;flex-direction:column;">
-                <div style="font-weight:600">Choose PDF resume</div>
-                <div class="fileName" id="fileName">No file selected</div>
-              </div>
-              <input type="file" id="resume" name="resume" accept="application/pdf" />
-            </label>
+      <form id="uploadForm" enctype="multipart/form-data" novalidate>
 
-            <button type="button" id="chooseBtn" class="btn secondary" onclick="document.getElementById('resume').click()">Browse</button>
-          </div>
-
-          <div>
-            <label for="job_description" style="display:block;margin-bottom:6px;font-weight:600;">Job Description</label>
-            <textarea id="job_description" name="job_description" placeholder="Paste job description here..."></textarea>
-          </div>
-
-          <div class="metaRow" style="margin-top:6px;">
-            <div class="hint">Accepted: PDF • Max 5MB</div>
-            <div style="display:flex; gap:10px;">
-              <button class="btn" id="analyzeBtn" type="submit">Analyze</button>
-              <button class="btn secondary" type="reset" id="resetBtn">Reset</button>
-            </div>
-          </div>
-
-          <div id="formStatus" style="margin-top:10px;height:18px;"></div>
-        </form>
-      </section>
-
-      <!-- Results column -->
-      <section class="results">
-        <div class="card scoreCard fadeIn" id="scoreCard">
-          <div class="meter" aria-hidden="true">
-            <svg width="112" height="112" viewBox="0 0 120 120">
-              <defs>
-                <linearGradient id="g" x1="0" x2="1">
-                  <stop offset="0%" stop-color="#34d399"/>
-                  <stop offset="60%" stop-color="#f59e0b"/>
-                  <stop offset="100%" stop-color="#ef4444"/>
-                </linearGradient>
-              </defs>
-              <circle cx="60" cy="60" r="48" stroke="#e6eef9" stroke-width="12" fill="none"></circle>
-              <circle id="meterArc" cx="60" cy="60" r="48" stroke="#2563eb" stroke-width="12" stroke-linecap="round" fill="none" stroke-dasharray="301.44" stroke-dashoffset="301.44"></circle>
+        <!-- Drop zone -->
+        <label class="drop-zone" id="dropZone" for="resume">
+          <div class="drop-icon">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#6366f1" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
             </svg>
-            <div class="label" id="scoreLabel">—</div>
           </div>
+          <div class="drop-title">Drop your PDF here</div>
+          <div class="drop-sub">or click to browse — max 5 MB</div>
+          <div class="drop-filename" id="fileName"></div>
+          <input type="file" id="resume" name="resume" accept="application/pdf" />
+        </label>
 
-          <div style="flex:1">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-              <div>
-                <div style="font-weight:700;font-size:14px;">ATS Score</div>
-                <div class="scoreText" id="scoreDesc">Upload a resume to start analysis</div>
-              </div>
-              <div style="min-width:120px;text-align:right;">
-                <div id="statusTag" class="status" aria-live="polite"></div>
-              </div>
-            </div>
-
-            <div style="margin-top:12px;">
-              <div style="height:10px;background:linear-gradient(90deg,#e6eef9,#f7f9fc);border-radius:999px;overflow:hidden;">
-                <div id="barFill" style="width:0%;height:100%;background:linear-gradient(90deg,#34d399,#f59e0b,#ef4444);transition:width var(--trans),background var(--trans);"></div>
-              </div>
-              <div style="display:flex;justify-content:space-between;margin-top:8px;color:var(--muted);font-size:13px;">
-                <div>0</div>
-                <div>100</div>
-              </div>
-            </div>
-          </div>
+        <!-- JD textarea -->
+        <div style="margin-top: 18px;">
+          <label class="field-label" for="job_description">Job Description</label>
+          <textarea id="job_description" name="job_description"
+            placeholder="Paste the full job description here…"></textarea>
         </div>
 
-        <div class="card fadeIn" id="insightsCard" style="padding:18px;">
-          <h3 style="margin-top:0;margin-bottom:8px;">Actionable Insights</h3>
-          <div class="insights">
-            <div class="insight" id="missingBox">
-              <h3>Missing Keywords</h3>
-              <div id="missingList" class="empty">No data yet</div>
-            </div>
-
-            <div class="insight" id="sectionsBox">
-              <h3>Sections to Improve</h3>
-              <div id="improveList" class="empty">No data yet</div>
-            </div>
-
-            <div class="insight" id="suggestionsBox" style="grid-column: 1 / -1;">
-              <h3>Suggestions to Increase ATS Score</h3>
-              <div id="suggestList" class="empty">No data yet</div>
-            </div>
-          </div>
+        <!-- Footer -->
+        <div class="form-footer">
+          <span class="form-hint">PDF only • results in ~10s</span>
+          <button type="reset" class="btn btn-ghost" id="resetBtn">Clear</button>
+          <button type="submit" class="btn btn-primary" id="analyzeBtn">Analyze →</button>
         </div>
 
-        <div class="card fadeIn" id="analysisCard" style="padding:12px;">
-          <h3 style="margin:0 0 8px 0;">Raw Analysis</h3>
-          <div class="analysis" id="rawAnalysis">Results will appear here after analysis.</div>
-        </div>
-      </section>
-
+        <div id="formStatus"></div>
+      </form>
     </div>
+
+    <!-- Right: Results -->
+    <div id="resultsCol">
+
+      <!-- Score card -->
+      <div class="score-card fade" id="scoreCard">
+        <div class="meter">
+          <svg width="110" height="110" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,0.05)" stroke-width="10" fill="none"/>
+            <circle id="meterArc" cx="60" cy="60" r="50"
+              stroke="var(--accent)" stroke-width="10" stroke-linecap="round"
+              fill="none" stroke-dasharray="314.16" stroke-dashoffset="314.16"
+              style="transition: stroke-dashoffset 700ms cubic-bezier(.2,.9,.2,1), stroke 400ms ease;"/>
+          </svg>
+          <div class="meter-label">
+            <span class="meter-num" id="scoreNum">—</span>
+            <span class="meter-unit" id="scoreUnit"></span>
+          </div>
+        </div>
+        <div class="score-info">
+          <div class="score-heading">ATS Match Score</div>
+          <div class="score-reasoning" id="scoreReasoning">Upload a resume and job description to begin.</div>
+          <span id="scoreTag"></span>
+          <div class="progress-wrap">
+            <div class="progress-track">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-labels"><span>0</span><span>100</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Insights tabs card -->
+      <div class="card fade" id="insightsCard" style="margin-bottom: 20px;">
+        <div class="card-title">Insights</div>
+
+        <div class="tabs" role="tablist">
+          <button class="tab active" role="tab" data-tab="missing">Missing Skills</button>
+          <button class="tab" role="tab" data-tab="matching">Matching Skills</button>
+          <button class="tab" role="tab" data-tab="weaknesses">Weaknesses</button>
+          <button class="tab" role="tab" data-tab="suggestions">Suggestions</button>
+        </div>
+
+        <div id="tab-missing" class="tab-panel active">
+          <div id="missingList" class="empty-state">Run an analysis to see results.</div>
+        </div>
+        <div id="tab-matching" class="tab-panel">
+          <div id="matchingList" class="empty-state">Run an analysis to see results.</div>
+        </div>
+        <div id="tab-weaknesses" class="tab-panel">
+          <div id="weaknessList" class="empty-state">Run an analysis to see results.</div>
+        </div>
+        <div id="tab-suggestions" class="tab-panel">
+          <div id="suggestList" class="empty-state">Run an analysis to see results.</div>
+        </div>
+      </div>
+
+      <!-- Raw JSON card -->
+      <div class="card fade" id="rawCard">
+        <div class="card-title" style="margin-bottom:12px;">Raw JSON Response</div>
+        <pre class="raw-box" id="rawAnalysis">Results will appear here after analysis.</pre>
+      </div>
+
+    </div><!-- /resultsCol -->
+  </div><!-- /main-grid -->
+</div><!-- /page -->
+
+<!-- Loading overlay -->
+<div class="overlay" id="loadingOverlay" aria-hidden="true">
+  <div class="loader-box">
+    <div class="loader-spinner"></div>
+    <div class="loader-text">Analyzing resume…</div>
+    <div class="loader-sub">This may take 10–15 seconds</div>
   </div>
+</div>
 
-  <!-- Loading overlay -->
-  <div class="overlay" id="loadingOverlay" aria-hidden="true">
-    <div style="text-align:center;color:white;">
-      <div class="spinner">Analyzing</div>
-      <div style="margin-top:12px;color:#fff;font-weight:600;">Processing resume — this may take a few seconds</div>
-    </div>
-  </div>
+<script>
+  /* ── Element refs ── */
+  const resumeInput   = document.getElementById('resume');
+  const fileNameEl    = document.getElementById('fileName');
+  const dropZone      = document.getElementById('dropZone');
+  const uploadForm    = document.getElementById('uploadForm');
+  const analyzeBtn    = document.getElementById('analyzeBtn');
+  const resetBtn      = document.getElementById('resetBtn');
+  const loadingOverlay= document.getElementById('loadingOverlay');
+  const formStatus    = document.getElementById('formStatus');
 
-  <script>
-    // Keep IDs intact: resume, job_description, analyzeBtn
-    const resumeInput = document.getElementById('resume');
-    const fileNameEl = document.getElementById('fileName');
-    const uploadForm = document.getElementById('uploadForm');
-    const analyzeBtn = document.getElementById('analyzeBtn');
-    const resetBtn = document.getElementById('resetBtn');
-    const loadingOverlay = document.getElementById('loadingOverlay');
+  const scoreNum      = document.getElementById('scoreNum');
+  const scoreUnit     = document.getElementById('scoreUnit');
+  const scoreReasoning= document.getElementById('scoreReasoning');
+  const scoreTag      = document.getElementById('scoreTag');
+  const meterArc      = document.getElementById('meterArc');
+  const progressFill  = document.getElementById('progressFill');
 
-    const rawAnalysis = document.getElementById('rawAnalysis');
-    const missingList = document.getElementById('missingList');
-    const improveList = document.getElementById('improveList');
-    const suggestList = document.getElementById('suggestList');
+  const missingList   = document.getElementById('missingList');
+  const matchingList  = document.getElementById('matchingList');
+  const weaknessList  = document.getElementById('weaknessList');
+  const suggestList   = document.getElementById('suggestList');
+  const rawAnalysis   = document.getElementById('rawAnalysis');
 
-    const meterArc = document.getElementById('meterArc');
-    const scoreLabel = document.getElementById('scoreLabel');
-    const scoreDesc = document.getElementById('scoreDesc');
-    const statusTag = document.getElementById('statusTag');
-    const barFill = document.getElementById('barFill');
+  /* ── Fade in on load ── */
+  window.addEventListener('load', () => {
+    setTimeout(() => document.querySelectorAll('.fade').forEach(e => e.classList.add('in')), 60);
+  });
 
-    const fadeEls = document.querySelectorAll('.fadeIn');
-
-    // Helper: show/hide loading overlay and disable inputs
-    function setLoading(loading) {
-      if (loading) {
-        loadingOverlay.classList.add('show');
-        analyzeBtn.disabled = true;
-        document.getElementById('chooseBtn').disabled = true;
-      } else {
-        loadingOverlay.classList.remove('show');
-        analyzeBtn.disabled = false;
-        document.getElementById('chooseBtn').disabled = false;
-      }
+  /* ── Drag & drop ── */
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault(); dropZone.classList.remove('drag-over');
+    const f = e.dataTransfer.files[0];
+    if (f && f.type === 'application/pdf') {
+      const dt = new DataTransfer(); dt.items.add(f);
+      resumeInput.files = dt.files;
+      showFileName(f);
     }
+  });
 
-    // Update circular meter visuals (SVG stroke-dashoffset)
-    function setScore(score) {
-      const maxCirc = 2 * Math.PI * 48; // r=48
-      const pct = Math.max(0, Math.min(100, Math.round(score)));
-      const offset = maxCirc * (1 - pct / 100);
-      meterArc.style.strokeDashoffset = offset.toFixed(2);
-      // Color coding: green (>=75), yellow (50-74), red (<50)
-      if (pct >= 75) {
-        meterArc.style.stroke = 'url(#g)';
-        statusTag.innerHTML = '<span class="status success">High match</span>';
-        scoreDesc.textContent = 'Strong fit — good chance of passing ATS';
-      } else if (pct >= 50) {
-        meterArc.style.stroke = '#f59e0b';
-        statusTag.innerHTML = '<span class="status" style="color:var(--warn)">Medium match</span>';
-        scoreDesc.textContent = 'Some gaps — consider adjustments';
-      } else {
-        meterArc.style.stroke = '#ef4444';
-        statusTag.innerHTML = '<span class="status error">Low match</span>';
-        scoreDesc.textContent = 'Many gaps — update keywords & sections';
-      }
-      scoreLabel.textContent = pct + '%';
-      barFill.style.width = pct + '%';
-      // set bar color gradient stops via width (visual continuity)
-    }
+  resumeInput.addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (f) showFileName(f);
+  });
 
-    // Show initial fade-in transitions
-    window.addEventListener('load', () => {
-      setTimeout(()=> fadeEls.forEach(e=>e.classList.add('visible')),80);
+  function showFileName(f) {
+    fileNameEl.textContent = f.name + '  •  ' + (f.size / 1024).toFixed(0) + ' KB';
+    fileNameEl.style.display = 'block';
+  }
+
+  /* ── Tabs ── */
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
     });
+  });
 
-    // Display selected filename
-    resumeInput.addEventListener('change', (e) => {
-      const f = e.target.files[0];
-      if (!f) {
-        fileNameEl.textContent = 'No file selected';
-      } else {
-        fileNameEl.textContent = f.name + ' • ' + Math.round(f.size/1024) + 'KB';
-      }
-    });
+  /* ── Loading state ── */
+  function setLoading(on) {
+    loadingOverlay.classList.toggle('show', on);
+    loadingOverlay.setAttribute('aria-hidden', !on);
+    analyzeBtn.disabled = on;
+  }
 
-    // Reset handler to clear UI
-    resetBtn.addEventListener('click', () => {
-      fileNameEl.textContent = 'No file selected';
-      rawAnalysis.textContent = 'Results will appear here after analysis.';
-      missingList.innerHTML = '<div class="empty">No data yet</div>';
-      improveList.innerHTML = '<div class="empty">No data yet</div>';
-      suggestList.innerHTML = '<div class="empty">No data yet</div>';
-      setScore(0);
-      statusTag.innerHTML = '';
-    });
+  /* ── Score rendering ── */
+  function setScore(pct) {
+    const r = 50, circ = 2 * Math.PI * r;
+    meterArc.style.strokeDashoffset = (circ * (1 - pct / 100)).toFixed(2);
+    scoreNum.textContent = pct;
+    scoreUnit.textContent = '/ 100';
 
-    // Parse the returned textual ATS analysis for structured insights.
-    // This is a best-effort client-side parser that extracts numbers and sections.
-    function parseAnalysisText(text) {
-      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const result = { score: null, missing: [], improve: [], suggest: [], raw: text };
+    if (pct >= 75) {
+      meterArc.style.stroke = '#22c55e';
+      progressFill.style.background = 'linear-gradient(90deg,#22c55e,#4ade80)';
+      scoreTag.innerHTML = '<span class="score-tag tag-high">High Match</span>';
+    } else if (pct >= 50) {
+      meterArc.style.stroke = '#f59e0b';
+      progressFill.style.background = 'linear-gradient(90deg,#f59e0b,#fbbf24)';
+      scoreTag.innerHTML = '<span class="score-tag tag-mid">Medium Match</span>';
+    } else {
+      meterArc.style.stroke = '#ef4444';
+      progressFill.style.background = 'linear-gradient(90deg,#ef4444,#f87171)';
+      scoreTag.innerHTML = '<span class="score-tag tag-low">Low Match</span>';
+    }
+    progressFill.style.width = pct + '%';
+  }
 
-      // attempt: find first integer 0-100 in text for score
-      const scoreMatch = text.match(/(?:ATS score|ATS score \(0-100\)|Score|Match percentage|ATS score:?)\s*[:\-]?\s*(\b\d{1,3}\b)/i)
-        || text.match(/\b(\d{1,3})\s*%\b/);
-      if (scoreMatch) {
-        const n = Number(scoreMatch[1]);
-        if (!isNaN(n) && n >= 0 && n <= 100) result.score = n;
-      } else {
-        // fallback: any standalone number between 0 and 100
-        const anyNum = text.match(/\b([0-9]{1,3})\b/);
-        if (anyNum) {
-          const n = Number(anyNum[1]);
-          if (!isNaN(n) && n >= 0 && n <= 100) result.score = n;
-        }
-      }
+  /* ── HTML escape ── */
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, m =>
+      ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
 
-      // Identify sections by scanning for keywords/headers and bullets
-      const sectionMap = { missing: /(missing|missing skills|missing keywords)/i,
-                           improve: /(improv|sections to improve|areas to improve|improvements)/i,
-                           suggest: /(suggest|recommend|suggestions)/i };
-
-      let current = null;
-      lines.forEach(line => {
-        // header detection
-        for (const k of Object.keys(sectionMap)) {
-          if (sectionMap[k].test(line)) {
-            current = k;
-            return;
-          }
-        }
-        // bullet or comma-separated list -> add
-        const bulletMatch = line.match(/^[\-\u2022\*]\s*(.+)/);
-        if (bulletMatch) {
-          if (current) {
-            result[current].push(bulletMatch[1]);
-          } else {
-            // no explicit header: heuristics
-            if (/skill|keyword|experience|responsib/i.test(bulletMatch[1])) {
-              result.missing.push(bulletMatch[1]);
-            } else {
-              result.suggest.push(bulletMatch[1]);
-            }
-          }
-        } else {
-          // lines with separators (":") might be "Missing skills: a, b, c"
-          const kv = line.split(/[:\-]\s*/);
-          if (kv.length >= 2) {
-            const key = kv[0].toLowerCase();
-            const val = kv.slice(1).join(':');
-            if (/missing/.test(key)) {
-              result.missing.push(...val.split(/[,;•]/).map(s => s.trim()).filter(Boolean));
-            } else if (/improv|improvement|sections|weak|strength/.test(key)) {
-              result.improve.push(val.trim());
-            } else if (/suggest|recommend/.test(key)) {
-              result.suggest.push(...val.split(/[,;•]/).map(s=>s.trim()).filter(Boolean));
-            } else {
-              // if line contains many commas and keywords, try to capture likely missing skills
-              if (val.split(',').length > 1 && /skill|experience|tool|technology/i.test(val)) {
-                result.missing.push(...val.split(',').map(s=>s.trim()).filter(Boolean));
-              }
-            }
-          } else {
-            // sometimes lines are freeform; attempt to capture keywords like "Missing: Java, Python"
-            if (/missing.*(java|python|aws|docker|sql|kubernetes|react|node)/i.test(line)) {
-              const ks = line.match(/(java|python|aws|docker|sql|kubernetes|react|node)/ig);
-              if (ks) result.missing.push(...ks);
-            }
-          }
-        }
-      });
-
-      // dedupe and trim results
-      ['missing','improve','suggest'].forEach(k=>{
-        result[k] = Array.from(new Set(result[k].map(s=>s.trim()).filter(Boolean)));
-      });
-
-      return result;
+  /* ── Render insights ── */
+  function renderInsights(data) {
+    /* Invalid JD */
+    if (!data.valid_input) {
+      scoreNum.textContent = '—';
+      scoreUnit.textContent = '';
+      scoreReasoning.textContent = data.validation_note || 'Job description could not be validated.';
+      scoreTag.innerHTML = '<span class="score-tag tag-low">Invalid JD</span>';
+      missingList.innerHTML = '<div class="empty-state">Analysis skipped — fix the job description and retry.</div>';
+      matchingList.innerHTML = '<div class="empty-state">—</div>';
+      weaknessList.innerHTML = '<div class="empty-state">—</div>';
+      suggestList.innerHTML  = '<div class="empty-state">—</div>';
+      rawAnalysis.textContent = JSON.stringify(data, null, 2);
+      return;
     }
 
-    // Highlight keywords visually by wrapping likely tech words
-    function highlightKeywords(text) {
-      // small list of tech / ATS words to highlight; safe client-side transform
-      const keywords = ['Java','Python','AWS','Docker','Kubernetes','React','Node','SQL','TypeScript','Leadership','Communication','Agile','TensorFlow'];
-      let escaped = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-      keywords.forEach(k=>{
-        const re = new RegExp('\\b' + k + '\\b','ig');
-        escaped = escaped.replace(re, '<span class="keyword">$&</span>');
-      });
-      return escaped;
+    setScore(data.match_score ?? 0);
+    if (data.score_reasoning) scoreReasoning.textContent = data.score_reasoning;
+
+    /* Missing skills */
+    missingList.innerHTML = data.missing_skills?.length
+      ? '<ul class="skill-list">' + data.missing_skills.map(s => `
+          <li class="skill-item">
+            <div class="skill-top">
+              <span class="badge ${s.importance === 'must-have' ? 'badge-must' : 'badge-nice'}">${esc(s.importance)}</span>
+              <span class="skill-name">${esc(s.skill)}</span>
+            </div>
+            ${s.why_it_matters ? `<div class="skill-sub">${esc(s.why_it_matters)}</div>` : ''}
+          </li>`).join('') + '</ul>'
+      : '<div class="empty-state">No missing skills — resume covers the JD well.</div>';
+
+    /* Matching skills */
+    matchingList.innerHTML = data.matching_skills?.length
+      ? '<ul class="skill-list">' + data.matching_skills.map(s => `
+          <li class="skill-item">
+            <div class="skill-top">
+              <span class="badge ${s.importance === 'must-have' ? 'badge-must' : 'badge-nice'}">${esc(s.importance)}</span>
+              <span class="skill-name">${esc(s.skill)}</span>
+            </div>
+            ${s.evidence ? `<div class="skill-evidence">${esc(s.evidence)}</div>` : ''}
+          </li>`).join('') + '</ul>'
+      : '<div class="empty-state">No matching skills found.</div>';
+
+    /* Weaknesses */
+    weaknessList.innerHTML = data.weaknesses?.length
+      ? '<ul class="plain-list">' + data.weaknesses.map(s =>
+          `<li class="plain-item weakness-item">${esc(s)}</li>`).join('') + '</ul>'
+      : '<div class="empty-state">No significant weaknesses found.</div>';
+
+    /* Suggestions */
+    suggestList.innerHTML = data.suggestions?.length
+      ? '<ul class="plain-list">' + data.suggestions.map(s =>
+          `<li class="plain-item suggest-item">${esc(s)}</li>`).join('') + '</ul>'
+      : '<div class="empty-state">No suggestions — resume looks well-aligned.</div>';
+
+    /* Raw JSON */
+    rawAnalysis.textContent = JSON.stringify(data, null, 2);
+
+    /* Activate tab on first result */
+    document.querySelector('.tab[data-tab="missing"]').click();
+  }
+
+  /* ── Reset ── */
+  resetBtn.addEventListener('click', () => {
+    fileNameEl.style.display = 'none';
+    fileNameEl.textContent = '';
+    formStatus.innerHTML = '';
+    scoreNum.textContent = '—';
+    scoreUnit.textContent = '';
+    scoreReasoning.textContent = 'Upload a resume and job description to begin.';
+    scoreTag.innerHTML = '';
+    meterArc.style.strokeDashoffset = '314.16';
+    meterArc.style.stroke = 'var(--accent)';
+    progressFill.style.width = '0%';
+    missingList.innerHTML  = '<div class="empty-state">Run an analysis to see results.</div>';
+    matchingList.innerHTML = '<div class="empty-state">Run an analysis to see results.</div>';
+    weaknessList.innerHTML = '<div class="empty-state">Run an analysis to see results.</div>';
+    suggestList.innerHTML  = '<div class="empty-state">Run an analysis to see results.</div>';
+    rawAnalysis.textContent = 'Results will appear here after analysis.';
+  });
+
+  /* ── Submit ── */
+  uploadForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    formStatus.innerHTML = '';
+
+    if (!resumeInput.files.length) {
+      formStatus.innerHTML = '<span class="msg-err">Please attach a PDF resume.</span>'; return;
+    }
+    if (!document.getElementById('job_description').value.trim()) {
+      formStatus.innerHTML = '<span class="msg-err">Please enter a job description.</span>'; return;
     }
 
-    // Update UI lists from parsed analysis
-    function renderInsights(parsed) {
-      rawAnalysis.innerHTML = highlightKeywords(parsed.raw);
-
-      if (parsed.missing.length) {
-        missingList.innerHTML = '<ul>' + parsed.missing.map(s => `<li>${escapeHtml(s)}</li>`).join('') + '</ul>';
-      } else {
-        missingList.innerHTML = '<div class="empty">No missing keywords detected. Try adding role-specific terms.</div>';
-      }
-
-      if (parsed.improve.length) {
-        improveList.innerHTML = '<ul>' + parsed.improve.map(s => `<li>${escapeHtml(s)}</li>`).join('') + '</ul>';
-      } else {
-        improveList.innerHTML = '<div class="empty">No specific sections flagged. Consider strengthening Experience & Skills sections.</div>';
-      }
-
-      if (parsed.suggest.length) {
-        suggestList.innerHTML = '<ul>' + parsed.suggest.map(s => `<li>${escapeHtml(s)}</li>`).join('') + '</ul>';
-      } else {
-        suggestList.innerHTML = '<div class="empty">No explicit suggestions returned. Use keywords and quantify impact (metrics).</div>';
-      }
-
-      // animate visibility
-      fadeEls.forEach(e => e.classList.add('visible'));
+    setLoading(true);
+    try {
+      const resp = await fetch('/analyze', { method: 'POST', body: new FormData(uploadForm) });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Server error ' + resp.status);
+      renderInsights(data);
+      formStatus.innerHTML = '<span class="msg-ok">✓ Analysis complete</span>';
+    } catch (err) {
+      formStatus.innerHTML = `<span class="msg-err">${esc(err.message)}</span>`;
+      rawAnalysis.textContent = err.message;
+    } finally {
+      setLoading(false);
     }
-
-    // Basic HTML escaping
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; });
-    }
-
-    // Form submission: keep the existing request payload and endpoint (/analyze).
-    uploadForm.addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-
-      // validate
-      if (!resumeInput.files.length) {
-        document.getElementById('formStatus').innerHTML = '<span class="status error">Please attach a PDF resume</span>';
-        return;
-      }
-      if (!document.getElementById('job_description').value.trim()) {
-        document.getElementById('formStatus').innerHTML = '<span class="status error">Please enter a job description</span>';
-        return;
-      }
-      document.getElementById('formStatus').innerHTML = '';
-
-      setLoading(true);
-
-      try {
-        const formData = new FormData(uploadForm);
-
-        // Send request to existing backend endpoint (/analyze) and expect JSON { ats_result: "..." }
-        const resp = await fetch('/analyze', { method: 'POST', body: formData });
-        if (!resp.ok) {
-          const text = await resp.text();
-          throw new Error('Server error: ' + (text || resp.status));
-        }
-        const data = await resp.json();
-        const analysisText = data.ats_result || data.result || String(data);
-
-        // Parse analysis into structured insights (client-side only)
-        const parsed = parseAnalysisText(analysisText);
-
-        // Use extracted score if present
-        if (parsed.score !== null) {
-          setScore(parsed.score);
-        } else {
-          // If no numeric score was found, attempt to find "Match percentage" or default to 0
-          setScore(0);
-          scoreDesc.textContent = 'Score not found in analysis — review raw output';
-        }
-
-        renderInsights(parsed);
-
-        // success message
-        document.getElementById('formStatus').innerHTML = '<span class="status success">Analysis complete</span>';
-      } catch (err) {
-        console.error(err);
-        document.getElementById('formStatus').innerHTML = '<span class="status error">Failed to analyze resume — try again.</span>';
-        rawAnalysis.textContent = err.message || String(err);
-      } finally {
-        setLoading(false);
-      }
-    });
-  </script>
+  });
+</script>
 </body>
 </html>
